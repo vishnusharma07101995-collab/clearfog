@@ -4,9 +4,9 @@
 
 **सावधानी:** ड्राइवर फ़ोन न पकड़े और स्क्रीन न देखे। यह पैसेंजर या डैशबोर्ड पर लगे फ़ोन के लिए है, और सिर्फ़ वही साफ़ करता है जो कैमरे को दिखता है।
 
-## डेवलपर कार्ड
+## Developer
 
-`index.html` में `var DEV = {...}` में अपना नाम और Instagram ID लिखें।
+Built by **Vishnu Sharma** · Instagram: [@vishnu_sharma__09](https://www.instagram.com/vishnu_sharma__09/)
 
 ## Credit
 
