@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.vishnusharma.clearfog'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.vishnusharma.clearfog'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+}
+// the website files are bundled into the app, so it works without internet
+def site = tasks.register('copySite', Copy) {
+    from(rootProject.file('..')) { include 'index.html', 'LICENSE' }
+    into layout.buildDirectory.dir('site')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('site'))
+tasks.named('preBuild') { dependsOn site }
