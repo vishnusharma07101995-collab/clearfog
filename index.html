@@ -405,6 +405,9 @@ $('devAva').textContent = DEV.name.split(/\s+/).map(function (w) { return Array.
 if (DEV.instagram !== 'your_instagram_id') $('dev').href = 'https://www.instagram.com/' + DEV.instagram + '/';
 else $('dev').hidden = true;   // नाम भरने तक कार्ड छिपा रहेगा
 
+var inApp = location.hostname === 'appassets.clearfog.invalid';
+if (inApp) document.querySelector('.sub').textContent = 'फ़ोन के कैमरे की तस्वीर से धुंध कम करता है। बिना इंटरनेट के चलता है, और वीडियो आपके फ़ोन में ही रहता है।';
+
 var stream = null, request = 0, wakeLock = null;
 function stopCamera() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; vid.srcObject = null; }
 function wake() {
@@ -439,7 +442,7 @@ $('bStart').addEventListener('click', function () {
     if (mine !== request) return;
     busy(false);
     errEl.textContent = e.name === 'NotAllowedError'
-      ? 'कैमरे की अनुमति बंद है। पते के पास वाले आइकन से Camera को Allow करें, फिर बटन दोबारा दबाएँ।'
+      ? inApp ? 'कैमरे की अनुमति बंद है। फ़ोन की Settings → Apps → ClearFog → Permissions → Camera को Allow करें।' : 'कैमरे की अनुमति बंद है। पते के पास वाले आइकन से Camera को Allow करें, फिर बटन दोबारा दबाएँ।'
       : 'कैमरा चालू नहीं हो सका। दूसरा कैमरा ऐप बंद करके दोबारा कोशिश करें।';
   });
 });

@@ -15,8 +15,8 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: gradle -p android assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ClearFog.apk
+      - run: gradle -p android assembleRelease
+      - run: cp android/app/build/outputs/apk/release/app-release-unsigned.apk ClearFog-unsigned.apk
       - name: Publish to Releases
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "v1.0.${{ github.run_number }}" ClearFog.apk --title "ClearFog 1.0.${{ github.run_number }}" --notes "Android test build"
+        run: gh release create "v1.1.${{ github.run_number }}" ClearFog-unsigned.apk --draft --title "ClearFog 1.1" --notes "ClearFog Android app"
