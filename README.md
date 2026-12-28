@@ -11,3 +11,7 @@ Built by **Vishnu Sharma** · Instagram: [@vishnu_sharma__09](https://www.instag
 ## Credit
 
 Based on [Fog Vision](https://github.com/nsisodiya/fog-vision), Copyright (c) 2026 Narendra Sisodiya, MIT License. This is a modified version. See [LICENSE](LICENSE).
+
+## Android app
+
+[ClearFog.apk डाउनलोड करें](https://vishnusharma07101995-collab.github.io/clearfog/ClearFog.apk) (version 1.1)
