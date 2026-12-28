@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<!--
+  ClearFog: fog and night view for the phone camera.
+  Based on Fog Vision, Copyright (c) 2026 Narendra Sisodiya, MIT License.
+  https://github.com/nsisodiya/fog-vision
+  Modified version. See LICENSE.
+-->
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111c">
+<meta name="description" content="कोहरे और रात में सड़क को साफ़ देखने का कैमरा। वीडियो आपके फ़ोन में ही रहता है।">
+<title>ClearFog — कोहरे में साफ़ नज़र</title>
+<style>
+:root{--bg:#07111c;--card:#0e1c2b;--line:#1f344a;--txt:#eef6fb;--mut:#90a8bc;--ac:#4fe3c1;--ac2:#4aa8ff;--warn:#ffc766}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+svg{flex:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;touch-action:none}
+#vid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#home{position:fixed;inset:0;overflow-y:auto;background:radial-gradient(120% 60% at 50% 0,#14334a 0,var(--bg) 70%)}
+.wrap{max-width:440px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 28px);display:flex;flex-direction:column;gap:16px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.3px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--ac);box-shadow:0 0 14px var(--ac)}
+h1{font-size:34px;line-height:1.25;font-weight:800}
+h1 span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut)}
+.scene{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#101d2b}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.fog{position:absolute;inset:0;width:50%;background:linear-gradient(#b9c6d0ee,#9aabb8d0 55%,#8496a699);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-right:2px solid #fff;animation:sweep 6s ease-in-out infinite alternate}
+@keyframes sweep{from{width:78%}to{width:22%}}
+@media(prefers-reduced-motion:reduce){.fog{animation:none}}
+.tag{position:absolute;bottom:8px;font-size:11px;padding:2px 9px;border-radius:99px;background:#000a}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:17px;border-radius:18px;font-size:18px;font-weight:800;color:#04231c;background:linear-gradient(90deg,var(--ac),var(--ac2));box-shadow:0 10px 30px #4fe3c140}
+.cta:disabled{opacity:.6}
+.ghost{width:100%;padding:13px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+#err{color:#ff9b8f}#err:empty{display:none}
+.safe{border:1px solid #6b5326;background:#231b0c;color:var(--warn);border-radius:16px;padding:12px 14px;font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:12.5px;color:var(--mut)}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
+.steps b{display:block;color:var(--ac);font-size:18px}
+.dev{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;text-decoration:none;color:var(--txt);border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5) border-box}
+.ava{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none;border:2px solid #d62976}
+.who{flex:1;min-width:0}.who small{display:block;color:var(--mut);font-size:11px;letter-spacing:.8px}.who b{display:block}.who em{font-style:normal;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
+.follow{padding:7px 14px;border-radius:99px;font-weight:700;font-size:13px;background:linear-gradient(45deg,#fa7e1e,#d62976,#962fbf)}
+.credit{color:var(--mut);font-size:12px;text-align:center}.credit a{color:var(--txt)}
+.hud{position:fixed;left:0;right:0;transition:opacity .25s}
+.off{opacity:0;pointer-events:none}
+[hidden]{display:none!important}
+#top{top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 12px 24px;background:linear-gradient(#000b,#0000)}
+.pill{background:#07111ccc;border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:13px}
+#fps{color:var(--ac);font-variant-numeric:tabular-nums}
+#dock{bottom:0;padding:30px 10px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(#0000,#000d 40%);display:flex;flex-direction:column;gap:9px;align-items:center}
+.row{display:flex;gap:6px;width:100%;max-width:520px}
+.row button{flex:1;padding:11px 2px;border-radius:14px;background:#0e1c2be6;border:1px solid var(--line);font-size:13px}
+.row button.on{background:var(--ac);border-color:var(--ac);color:#04231c;font-weight:800}
+.str{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;font-size:13px}
+.str input{flex:1;accent-color:var(--ac)}
+@media(orientation:landscape) and (max-height:500px){#dock{flex-direction:row;align-items:flex-end;padding-top:20px}#dock>*{flex:1}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<video id="vid" playsinline muted autoplay></video>
+<input id="file" type="file" accept="image/*" hidden>
+
+<div id="top" class="hud" hidden>
+  <button class="pill" id="bBack">← होम</button>
+  <span class="pill" id="fps">-- fps</span>
+  <button class="pill" id="bFull">⛶ फ़ुल स्क्रीन</button>
+</div>
+<div id="dock" class="hud" hidden>
+  <label class="str">असर <input id="str" type="range" min="40" max="130" value="100"><output id="strV">100%</output></label>
+  <div class="row">
+    <button data-m="light">हल्का कोहरा</button><button data-m="dense">घना कोहरा</button><button data-m="lane">लेन</button><button data-m="night">रात</button>
+  </div>
+  <div class="row"><button id="bCompare">पहले / बाद</button><button data-m="off">बंद</button><button id="bPhoto">फ़ोटो</button></div>
+</div>
+
+<main id="home"><div class="wrap">
+  <div class="brand"><i></i>ClearFog</div>
+  <h1>कोहरे में भी<br><span>साफ़ नज़र</span></h1>
+  <p class="sub">फ़ोन के कैमरे की तस्वीर से धुंध कम करता है। कुछ इंस्टॉल नहीं करना, और वीडियो आपके फ़ोन में ही रहता है।</p>
+  <div class="scene" role="img" aria-label="कोहरे और साफ़ सड़क की तुलना का चित्र">
+    <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+      <rect width="320" height="200" fill="#12283c"/><path d="M0 92 60 62l50 30 70-42 60 40 40-22 40 24v20H0z" fill="#0b1a29"/>
+      <rect y="92" width="320" height="108" fill="#0d2018"/><path d="M140 92h40l110 108H30z" fill="#26313c"/>
+      <path d="M159 100h2l1 12h-4zM157 125h6l2 22h-10zM153 165h14l3 35h-20z" fill="#ffd15c"/>
+      <path d="M141 92 40 200M179 92l101 108" stroke="#e8f1f8" stroke-width="2"/>
+      <rect x="166" y="96" width="22" height="15" rx="3" fill="#050b12"/><circle cx="170" cy="106" r="2.500" fill="#ff4d4d"/><circle cx="184" cy="106" r="2.500" fill="#ff4d4d"/>
+    </svg>
+    <div class="fog"></div><span class="tag" style="left:8px">कोहरा</span><span class="tag" style="right:8px">साफ़</span>
+  </div>
+  <button class="cta" id="bStart">📷 <span id="startText">कैमरा चालू करें</span></button>
+  <p id="err" role="alert"></p>
+  <button class="ghost" id="bTest">फ़ोटो से आज़माएँ</button>
+  <div class="steps"><div><b>1</b>फ़ोन डैशबोर्ड पर लगाएँ</div><div><b>2</b>कैमरा Allow करें</div><div><b>3</b>मोड चुनें</div></div>
+  <div class="safe"><b>सावधानी:</b> यह पैसेंजर या डैशबोर्ड पर लगे फ़ोन के लिए है। ड्राइवर फ़ोन न पकड़े और स्क्रीन न देखे। यह सिर्फ़ वही साफ़ करता है जो कैमरे को दिखता है। फ़ॉग लाइट, धीमी रफ़्तार और सुरक्षित दूरी फिर भी ज़रूरी हैं।</div>
+  <a class="dev" id="dev" target="_blank" rel="noopener"><span class="ava" id="devAva"></span><span class="who"><small>BUILT BY</small><b id="devName"></b><em id="devHandle"></em></span><span class="follow" id="devFollow">Follow</span></a>
+  <p class="credit"><a href="https://github.com/nsisodiya/fog-vision" target="_blank" rel="noopener">Fog Vision</a> पर आधारित · © 2026 Narendra Sisodiya · <a href="LICENSE">MIT License</a></p>
+</div></main>
+<script>
+(function () {
+'use strict';
+// ===== अपना नाम और Instagram यहाँ लिखें =====
+var DEV = { name: 'आपका नाम', instagram: 'your_instagram_id' };
+
+var PRESETS = {
+  light:{ omega:.60, cgain:2.5, flat:.30, expo:1.10, gam:.95, nr:.30, dn:.30, edge:0,   mono:0 },
+  dense:{ omega:.88, cgain:5,   flat:.55, expo:1.25, gam:.85, nr:.40, dn:.55, edge:0,   mono:0 },
+  lane: { omega:.88, cgain:6,   flat:.60, expo:1.20, gam:.85, nr:.45, dn:.65, edge:.85, mono:1 },
+  night:{ omega:.30, cgain:3,   flat:.70, expo:1.80, gam:.70, nr:.50, dn:.70, edge:0,   mono:0 },
+  off:  { omega:0,   cgain:1,   flat:0,   expo:1,    gam:1,   nr:0,   dn:0,   edge:0,   mono:0 }
+};
+var state = { mode:'dense', strength:1, compare:false, split:0.5 };
+try {
+  var s0 = JSON.parse(localStorage.getItem('clearfog') || 'null');
+  if (s0 && PRESETS[s0.mode]) { state.mode = s0.mode; state.strength = Math.min(1.3, Math.max(.4, +s0.strength || 1)); }
+} catch (e) {}
+function save() { try { localStorage.setItem('clearfog', JSON.stringify(state)); } catch (e) {} }
+function params() {
+  var p = Object.assign({}, PRESETS[state.mode]), k = state.strength;
+  if (state.mode !== 'off') { p.omega = Math.min(.95, p.omega*k); p.cgain = 1 + (p.cgain - 1)*k; p.flat = Math.min(.85, p.flat*k); }
+  return p;
+}
+var $ = function (id) { return document.getElementById(id); };
+var cv = $('cv'), vid = $('vid'), errEl = $('err'), fileIn = $('file'), fpsEl = $('fps');
+var gl = cv.getContext('webgl', { alpha:false, antialias:false, depth:false, stencil:false, powerPreference:'high-performance' });
+var VS = 'attribute vec2 p; varying vec2 v; void main(){ v = p*0.5+0.5; gl_Position = vec4(p,0.0,1.0); }';
+var HEAD = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n' +
+  'float lum(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }\n';
+
+var FS_ACC = HEAD +
+  'uniform sampler2D uFrame, uPrev; uniform float uK;\n' +
+  'void main(){ vec3 f = texture2D(uFrame, v).rgb; vec3 a = texture2D(uPrev, v).rgb;\n' +
+  '  gl_FragColor = vec4(mix(a, f, uK), 1.0); }';
+
+// 16 bilinear taps at +-1,+-3 source texels -> averages an 8x8 block
+var FS_DOWN1 = HEAD +
+  'uniform sampler2D uSrc; uniform vec2 uTs;\n' +
+  'void main(){ float d = 0.0, l = 0.0;\n' +
+  '  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {\n' +
+  '    vec2 o = (vec2(float(i), float(j)) - 1.5) * 2.0;\n' +
+  '    vec3 c = texture2D(uSrc, v + o*uTs).rgb;\n' +
+  '    d += min(c.r, min(c.g, c.b)); l += lum(c); }\n' +
+  '  gl_FragColor = vec4(d/16.0, l/16.0, 0.0, 1.0); }';
+
+var FS_DOWN2 = HEAD +
+  'uniform sampler2D uSrc, uMean; uniform vec2 uTs;\n' +
+  'void main(){ float s = 0.0;\n' +
+  '  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {\n' +
+  '    vec2 uv = v + (vec2(float(i), float(j)) - 1.5) * 2.0 * uTs;\n' +
+  '    s += abs(lum(texture2D(uSrc, uv).rgb) - texture2D(uMean, uv).g); }\n' +
+  '  gl_FragColor = vec4(clamp(s/16.0*4.0, 0.0, 1.0), 0.0, 0.0, 1.0); }';
+
+var FS_BLUR = HEAD +
+  'uniform sampler2D uSrc; uniform vec2 uDir;\n' +
+  'void main(){\n' +
+  '  vec4 c = texture2D(uSrc, v) * 0.2270270;\n' +
+  '  c += texture2D(uSrc, v + uDir*1.3846) * 0.3162162; c += texture2D(uSrc, v - uDir*1.3846) * 0.3162162;\n' +
+  '  c += texture2D(uSrc, v + uDir*3.2308) * 0.0702703; c += texture2D(uSrc, v - uDir*3.2308) * 0.0702703;\n' +
+  '  gl_FragColor = c; }';
+
+var FS_FINAL = HEAD +
+  'uniform sampler2D uAcc, uRaw, uMean, uDev; uniform vec2 uTs; uniform float uA;\n' +
+  'uniform float p_omega, p_cgain, p_flat, p_expo, p_gam, p_dn, p_edge, p_mono;\n' +
+  'uniform float uCompare, uSplit, uLineW;\n' +
+  'float L(vec2 o){ return lum(texture2D(uAcc, v + o*uTs).rgb); }\n' +
+  'void main(){\n' +
+  '  if (uCompare > 0.5) {\n' +
+  '    if (abs(v.x - uSplit) < uLineW) { gl_FragColor = vec4(1.0); return; }\n' +
+  '    if (v.x < uSplit) { gl_FragColor = vec4(texture2D(uRaw, v).rgb, 1.0); return; }\n' +
+  '  }\n' +
+  '  vec3 c = texture2D(uAcc, v).rgb;\n' +
+  '  vec3 I = c;\n' +
+  '  if (p_dn > 0.001) {\n' +
+  '    vec3 n = texture2D(uAcc, v + vec2( 2.0, 0.0)*uTs).rgb + texture2D(uAcc, v + vec2(-2.0, 0.0)*uTs).rgb\n' +
+  '           + texture2D(uAcc, v + vec2( 0.0, 2.0)*uTs).rgb + texture2D(uAcc, v + vec2( 0.0,-2.0)*uTs).rgb\n' +
+  '           + texture2D(uAcc, v + vec2( 1.0, 1.0)*uTs).rgb + texture2D(uAcc, v + vec2(-1.0, 1.0)*uTs).rgb\n' +
+  '           + texture2D(uAcc, v + vec2( 1.0,-1.0)*uTs).rgb + texture2D(uAcc, v + vec2(-1.0,-1.0)*uTs).rgb;\n' +
+  '    I = mix(c, n/8.0, p_dn*0.7);\n' +
+  '  }\n' +
+  '  float Y = lum(I);\n' +
+  '  vec3 chroma = clamp(I / max(Y, 0.02), 0.0, 2.0);\n' +
+  '  vec4 m = texture2D(uMean, v);\n' +
+  '  float dark = m.r, mean = m.g;\n' +
+  '  float dev = texture2D(uDev, v).r / 4.0;\n' +
+  '  float t = clamp(1.0 - p_omega*dark/uA, 0.12, 1.0);\n' +
+  '  float J = (Y - uA)/t + uA;\n' +
+  '  float mJ = (mean - uA)/t + uA;\n' +
+  '  float dJ = dev/t;\n' +
+  '  float lit = smoothstep(0.025, 0.12, mean);\n' +
+  '  float g = mix(1.0, clamp(0.075/(dJ + 0.004), 1.0, p_cgain), lit);\n' +
+  '  float mOut = mix(mJ, 0.42, p_flat*lit);\n' +
+  '  float Yo = mOut + (J - mJ)*g;\n' +
+  '  vec3 K = Yo * mix(vec3(1.0), chroma, 0.45*(1.0 - p_mono));\n' +
+  '  K = pow(clamp(K*p_expo, 0.0, 1.0), vec3(p_gam));\n' +
+  '  if (p_edge > 0.001) {\n' +
+  '    float s = 1.5;\n' +
+  '    float tl = L(vec2(-s, s)), tc = L(vec2(0.0, s)), tr = L(vec2(s, s));\n' +
+  '    float ml = L(vec2(-s, 0.0)),                       mr = L(vec2(s, 0.0));\n' +
+  '    float bl = L(vec2(-s,-s)), bc = L(vec2(0.0,-s)), br = L(vec2(s,-s));\n' +
+  '    float gx = (tr + 2.0*mr + br) - (tl + 2.0*ml + bl);\n' +
+  '    float gy = (tl + 2.0*tc + tr) - (bl + 2.0*bc + br);\n' +
+  '    float mag = length(vec2(gx, gy)) * g;\n' +
+  '    float e = smoothstep(0.16, 0.45, mag) * lit;\n' +
+  '    K = mix(K, vec3(1.0, 0.82, 0.15), e*p_edge);\n' +
+  '  }\n' +
+  '  gl_FragColor = vec4(K, 1.0);\n' +
+  '}';
+
+function compile(type, src) {
+  var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(s));
+  return s;
+}
+function program(fs) {
+  var pr = gl.createProgram();
+  gl.attachShader(pr, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(pr, compile(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(pr, 0, 'p');
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('Link: ' + gl.getProgramInfoLog(pr));
+  var u = {}, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
+  for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(pr, i); u[a.name] = gl.getUniformLocation(pr, a.name); }
+  return { pr:pr, u:u };
+}
+
+var P = {};
+if (gl) {
+  try {
+    P.acc = program(FS_ACC); P.down1 = program(FS_DOWN1); P.down2 = program(FS_DOWN2);
+    P.blur = program(FS_BLUR); P.fin = program(FS_FINAL);
+  } catch (e) { errEl.textContent = e.message; gl = null; }
+}
+if (gl) {
+  var quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+}
+
+function newTex(w, h) {
+  var t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  return t;
+}
+function newTarget(w, h) {
+  var t = newTex(w, h), f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return { t:t, f:f, w:w, h:h };
+}
+function freeTarget(r) { if (r) { gl.deleteTexture(r.t); gl.deleteFramebuffer(r.f); } }
+
+var frameTex = gl ? newTex(0, 0) : null;
+var B = null;         // buffers
+var W = 0, H = 0, SW = 0, SH = 0;
+var BUFS = ['accA','accB','mean','meanT','dev','devT'];
+var resetAcc = true;
+var airA = -1, frameNo = 0, pix = null;
+
+function alloc(w, h) {
+  if (B) BUFS.forEach(function (k) { freeTarget(B[k]); });
+  W = w; H = h; SW = Math.max(1, Math.ceil(w/8)); SH = Math.max(1, Math.ceil(h/8));
+  B = { accA:newTarget(W,H), accB:newTarget(W,H), mean:newTarget(SW,SH), meanT:newTarget(SW,SH),
+        dev:newTarget(SW,SH), devT:newTarget(SW,SH) };
+  cv.width = W; cv.height = H;
+  pix = new Uint8Array(SW*SH*4);
+  resetAcc = true;
+}
+
+function bindTex(unit, tex, loc) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, unit); }
+function target(r) {
+  if (r) { gl.bindFramebuffer(gl.FRAMEBUFFER, r.f); gl.viewport(0, 0, r.w, r.h); }
+  else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); }
+}
+function draw() { gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+
+function blur2(a, tmp, passes) {        // H+V applied `passes` times (default 2): a -> tmp -> a ...
+  gl.useProgram(P.blur.pr);
+  for (var pass = 0; pass < (passes || 2); pass++) {
+    target(tmp); bindTex(0, a.t, P.blur.u.uSrc); gl.uniform2f(P.blur.u.uDir, 1/a.w, 0); draw();
+    target(a);   bindTex(0, tmp.t, P.blur.u.uSrc); gl.uniform2f(P.blur.u.uDir, 0, 1/a.h); draw();
+  }
+}
+
+function lineW() {
+  var r = cv.getBoundingClientRect();
+  var dispScale = Math.min((r.width || W) / W, (r.height || H) / H) || 1;
+  return Math.max(1, 1.5 / dispScale) / W;
+}
+
+function estimateAirlight() {
+  target(B.mean);
+  gl.readPixels(0, 0, SW, SH, gl.RGBA, gl.UNSIGNED_BYTE, pix);
+  var hist = new Uint32Array(256), n = SW*SH;
+  for (var i = 0; i < n; i++) hist[pix[i*4+1]]++;
+  var want = n * 0.995, acc = 0, v = 255;
+  for (var k = 0; k < 256; k++) { acc += hist[k]; if (acc >= want) { v = k; break; } }
+  var est = Math.max(0.25, v/255);
+  airA = airA < 0 ? est : 0.8*airA + 0.2*est;
+}
+
+// ---------- Source handling ----------
+var source = null;   // HTMLVideoElement or HTMLImageElement
+function srcSize() {
+  if (!source) return null;
+  var w = source.videoWidth || source.naturalWidth || source.width, h = source.videoHeight || source.naturalHeight || source.height;
+  if (!w || !h) return null;
+  var s = Math.min(1, 1280/Math.max(w, h));
+  return [Math.max(8, Math.round(w*s)), Math.max(8, Math.round(h*s))];
+}
+
+function render() {
+  var sz = srcSize();
+  if (!sz) return false;
+  if (source === vid && vid.readyState < 2) return false;
+  if (!B || sz[0] !== W || sz[1] !== H) alloc(sz[0], sz[1]);
+
+  // upload frame
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, frameTex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
+  var p = params();
+  // 1. temporal denoise (ping-pong)
+  gl.useProgram(P.acc.pr);
+  target(B.accB);
+  bindTex(0, frameTex, P.acc.u.uFrame);
+  bindTex(1, B.accA.t, P.acc.u.uPrev);
+  gl.uniform1f(P.acc.u.uK, resetAcc ? 1 : 1 - p.nr);
+  draw();
+  var t = B.accA; B.accA = B.accB; B.accB = t;
+  resetAcc = false;
+  var acc = B.accA;
+
+  // 2. local dark channel + mean luminance at 1/8, blurred
+  gl.useProgram(P.down1.pr);
+  target(B.mean);
+  bindTex(0, acc.t, P.down1.u.uSrc);
+  gl.uniform2f(P.down1.u.uTs, 1/W, 1/H);
+  draw();
+  blur2(B.mean, B.meanT);
+
+  // 3. local mean absolute deviation at 1/8, blurred
+  gl.useProgram(P.down2.pr);
+  target(B.dev);
+  bindTex(0, acc.t, P.down2.u.uSrc);
+  bindTex(1, B.mean.t, P.down2.u.uMean);
+  gl.uniform2f(P.down2.u.uTs, 1/W, 1/H);
+  draw();
+  blur2(B.dev, B.devT);
+
+  // 4. airlight
+  if (airA < 0 || frameNo % 6 === 0) estimateAirlight();
+  frameNo++;
+
+  // 5. final
+  var f = P.fin;
+  gl.useProgram(f.pr);
+  target(null);
+  bindTex(0, acc.t, f.u.uAcc);
+  bindTex(1, frameTex, f.u.uRaw);
+  bindTex(2, B.mean.t, f.u.uMean);
+  bindTex(3, B.dev.t, f.u.uDev);
+  gl.uniform2f(f.u.uTs, 1/W, 1/H);
+  gl.uniform1f(f.u.uA, airA);
+  Object.keys(p).forEach(function (k) { if (f.u['p_' + k]) gl.uniform1f(f.u['p_' + k], p[k]); });
+  gl.uniform1f(f.u.uCompare, state.compare ? 1 : 0);
+  gl.uniform1f(f.u.uSplit, state.split);
+  gl.uniform1f(f.u.uLineW, lineW());
+  draw();
+  return true;
+}
+
+// ---------- Loop / FPS ----------
+var running = false, fpsCount = 0, fpsT = performance.now();
+function loop() {
+  requestAnimationFrame(loop);
+  if (!gl || !source) return;
+  var ok = false;
+  try { ok = render(); } catch (e) { console.error(e); }
+  if (ok) fpsCount++;
+  var now = performance.now();
+  if (now - fpsT >= 1000) { fpsEl.textContent = Math.round(fpsCount*1000/(now - fpsT)) + ' fps'; fpsCount = 0; fpsT = now; }
+}
+function ensureLoop() { if (!running) { running = true; requestAnimationFrame(loop); } }
+
+$('devName').textContent = DEV.name;
+$('devHandle').textContent = '@' + DEV.instagram;
+$('devAva').textContent = DEV.name.split(/\s+/).map(function (w) { return Array.from(w)[0] || ''; }).slice(0,2).join('').toUpperCase();
+if (DEV.instagram !== 'your_instagram_id') $('dev').href = 'https://www.instagram.com/' + DEV.instagram + '/';
+else $('dev').hidden = true;   // नाम भरने तक कार्ड छिपा रहेगा
+
+var stream = null, request = 0, wakeLock = null;
+function stopCamera() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; vid.srcObject = null; }
+function wake() {
+  try {
+    if (!navigator.wakeLock || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
+    navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; if (!source) l.release(); }, function () {});
+  } catch (e) {}
+}
+function showHud(on) { $('top').classList.toggle('off', !on); $('dock').classList.toggle('off', !on); }
+function enterApp() { $('home').hidden = true; $('top').hidden = $('dock').hidden = false; showHud(true); ensureLoop(); wake(); }
+function leaveApp() {
+  request++; stopCamera(); source = null; busy(false);
+  $('home').hidden = false; $('top').hidden = $('dock').hidden = true;
+  if (wakeLock) wakeLock.release().catch(function () {});
+  if (document.fullscreenElement) document.exitFullscreen();
+}
+function busy(on) { $('bStart').disabled = on; $('startText').textContent = on ? 'कैमरा खुल रहा है…' : 'कैमरा चालू करें'; }
+function noGl() { if (!gl) errEl.textContent = 'इस ब्राउज़र में WebGL नहीं चल रहा। Chrome या Safari में खोलें।'; return !gl; }
+
+$('bStart').addEventListener('click', function () {
+  errEl.textContent = '';
+  if (noGl()) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { errEl.textContent = 'कैमरा नहीं खुल सकता। पेज को HTTPS पर Chrome या Safari में खोलें।'; return; }
+  busy(true);
+  var mine = ++request;
+  navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1920 }, height:{ ideal:1080 }, frameRate:{ ideal:30 } } })
+  .then(function (s) {
+    if (mine !== request) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+    busy(false); stopCamera(); stream = s; vid.srcObject = s; vid.play().catch(function () {});
+    source = vid; resetAcc = true; airA = -1; enterApp();
+  }).catch(function (e) {
+    if (mine !== request) return;
+    busy(false);
+    errEl.textContent = e.name === 'NotAllowedError'
+      ? 'कैमरे की अनुमति बंद है। पते के पास वाले आइकन से Camera को Allow करें, फिर बटन दोबारा दबाएँ।'
+      : 'कैमरा चालू नहीं हो सका। दूसरा कैमरा ऐप बंद करके दोबारा कोशिश करें।';
+  });
+});
+
+function pick() { fileIn.value = ''; fileIn.click(); }
+$('bTest').addEventListener('click', pick);
+$('bPhoto').addEventListener('click', pick);
+fileIn.addEventListener('change', function () {
+  var f = fileIn.files && fileIn.files[0];
+  if (!f || noGl()) return;
+  var img = new Image(), url = URL.createObjectURL(f);
+  img.onload = function () { request++; busy(false); stopCamera(); URL.revokeObjectURL(url); source = img; resetAcc = true; airA = -1; state.compare = true; refresh(); enterApp(); };
+  img.onerror = function () { URL.revokeObjectURL(url); errEl.textContent = 'यह फ़ोटो नहीं खुल सकी।'; };
+  img.src = url;
+});
+
+var modeButtons = document.querySelectorAll('[data-m]');
+function refresh() {
+  modeButtons.forEach(function (b) { b.classList.toggle('on', b.dataset.m === state.mode); });
+  $('bCompare').classList.toggle('on', state.compare);
+  $('str').value = Math.round(state.strength*100); $('strV').textContent = $('str').value + '%';
+}
+modeButtons.forEach(function (b) { b.addEventListener('click', function () { state.mode = b.dataset.m; refresh(); save(); }); });
+$('str').addEventListener('input', function () { state.strength = $('str').value/100; refresh(); save(); });
+$('bCompare').addEventListener('click', function () { state.compare = !state.compare; refresh(); });
+$('bBack').addEventListener('click', leaveApp);
+if (!document.documentElement.requestFullscreen) $('bFull').style.visibility = 'hidden';
+$('bFull').addEventListener('click', function () {
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  document.documentElement.requestFullscreen().catch(function () {});
+});
+refresh();
+
+// तस्वीर पर टैप: बटन छिपाएँ/दिखाएँ। तुलना में उँगली से रेखा खिसकाएँ।
+var down = null;
+function splitAt(e) {
+  var r = cv.getBoundingClientRect(), dw = W*Math.min(r.width/W, r.height/H);
+  return Math.min(1, Math.max(0, (e.clientX - r.left - (r.width - dw)/2)/dw));
+}
+cv.addEventListener('pointerdown', function (e) { down = { x:e.clientX, y:e.clientY, moved:false }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', function (e) {
+  if (!down) return;
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.moved = true;
+  if (down.moved && state.compare && W) state.split = splitAt(e);
+});
+cv.addEventListener('pointerup', function () { if (down && !down.moved) showHud($('top').classList.contains('off')); down = null; });
+cv.addEventListener('pointercancel', function () { down = null; });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && source) { wake(); if (source === vid) vid.play().catch(function () {}); }
+});
+cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); setTimeout(function () { location.reload(); }, 500); });
+})();
+</script>
+</body>
+</html>
